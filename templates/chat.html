@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Chat – StudyGenie</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body style="overflow:hidden;">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🤖</div>
+      <div class="logo-text">Study<span>Genie</span></div>
+    </div>
+    <nav>
+      <a href="{{ url_for('dashboard') }}" class="nav-item">
+        <span class="icon">🏠</span> Dashboard
+      </a>
+      <a href="{{ url_for('chat') }}" class="nav-item active">
+        <span class="icon">💬</span> Chat Assistant
+      </a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="student-info-sidebar">
+        <div class="avatar">{{ student.student_name[0] }}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+            {{ student.student_name }}</div>
+          <div style="font-size:11px;color:var(--text-secondary);">{{ student.roll_number }}</div>
+        </div>
+        <a href="{{ url_for('logout') }}" style="font-size:18px;color:var(--text-muted);" title="Logout">↩</a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Chat Area -->
+  <div class="chat-container" style="padding-top:0;">
+    <div class="chat-main">
+
+      <!-- Chat Header -->
+      <div class="chat-header">
+        <div style="position:relative;width:44px;height:44px;flex-shrink:0;">
+          <img src="{{ url_for('static', filename='images/mascot.png') }}" alt="Bot"
+               style="width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(0,212,170,0.5));"/>
+        </div>
+        <div style="flex:1;">
+          <div style="font-weight:700;font-size:15px;">StudyGenie AI</div>
+          <div class="bot-status">
+            <div class="status-dot"></div>
+            <span>Always online • Ready to help</span>
+          </div>
+        </div>
+        <button id="clearBtn" onclick="clearHistory()"
+                style="background:var(--bg-card2);border:1px solid var(--border);color:var(--text-secondary);
+                       padding:8px 14px;border-radius:8px;cursor:pointer;font-size:12px;transition:var(--transition);"
+                onmouseover="this.style.borderColor='var(--red)';this.style.color='var(--red)'"
+                onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-secondary)'">
+          🗑 Clear
+        </button>
+      </div>
+
+      <!-- Messages -->
+      <div class="messages-area" id="messagesArea">
+        <!-- Welcome message (always shown first if no history) -->
+        {% if not history %}
+        <div class="message bot" id="welcomeMsg">
+          <div class="msg-avatar bot-av">🤖</div>
+          <div>
+            <div class="msg-bubble">
+              👋 Hello, <strong>{{ student.student_name.split()[0] }}</strong>! I'm <strong>StudyGenie</strong>, your AI student assistant.<br/><br/>
+              I can help you with:<br/>
+              • 📅 <strong>Exam dates</strong><br/>
+              • 📝 <strong>Assignment deadlines</strong><br/>
+              • 👨‍🏫 <strong>Faculty contacts</strong><br/>
+              • 🗓️ <strong>Class timetable</strong><br/>
+              • 📢 <strong>Announcements</strong><br/><br/>
+              Just ask naturally or pick a quick question below!
+            </div>
+            <div class="msg-time">Now</div>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Chat history from DB -->
+        {% for msg in history %}
+          <div class="message {{ msg.role }}">
+            {% if msg.role == 'bot' %}
+              <div class="msg-avatar bot-av">🤖</div>
+            {% else %}
+              <div class="msg-avatar usr-av">{{ student.student_name[0] }}</div>
+            {% endif %}
+            <div>
+              <div class="msg-bubble" id="bubble-hist-{{ loop.index }}">{{ msg.message }}</div>
+              <div class="msg-time">{{ msg.timestamp[:16] if msg.timestamp else '' }}</div>
+            </div>
+          </div>
+        {% endfor %}
+
+        <!-- Typing indicator -->
+        <div class="typing-indicator" id="typingIndicator">
+          <div class="msg-avatar bot-av">🤖</div>
+          <div class="typing-dots">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chat Input -->
+      <div class="chat-input-area">
+        <!-- Quick Prompts -->
+        <div class="quick-prompts">
+          <button class="quick-btn" onclick="sendQuick('when is the DBMS exam')">📅 DBMS Exam</button>
+          <button class="quick-btn" onclick="sendQuick('assignment deadline for AI')">📝 AI Deadline</button>
+          <button class="quick-btn" onclick="sendQuick('who teaches operating systems')">👨‍🏫 OS Faculty</button>
+          <button class="quick-btn" onclick="sendQuick('show my timetable')">🗓️ Timetable</button>
+          <button class="quick-btn" onclick="sendQuick('latest announcements')">📢 Notices</button>
+        </div>
+
+        <div class="input-wrapper">
+          <input id="chatInput" class="chat-input" type="text"
+                 placeholder="Ask me anything... e.g. 'when is the AI exam?'"
+                 autocomplete="off"/>
+          <button id="sendBtn" class="send-btn" onclick="sendMessage()">➤</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+  <script>
+    // Render markdown-like bold from bot responses
+    document.querySelectorAll('[id^="bubble-hist-"]').forEach(b => {
+      b.innerHTML = formatMessage(b.textContent);
+    });
+    // Scroll to bottom
+    const area = document.getElementById('messagesArea');
+    area.scrollTop = area.scrollHeight;
+  </script>
+</body>
+</html>

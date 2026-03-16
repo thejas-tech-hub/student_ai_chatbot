@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login – StudyGenie</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    .login-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      padding: 24px;
+    }
+    .login-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      max-width: 880px;
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+      position: relative; z-index: 1;
+    }
+    .login-left {
+      background: linear-gradient(135deg, #0d1f2d 0%, #061015 100%);
+      padding: 50px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      border-right: 1px solid var(--border);
+    }
+    .login-left::before {
+      content: '';
+      position: absolute;
+      width: 300px; height: 300px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,212,170,0.15) 0%, transparent 70%);
+      top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+    }
+    .login-mascot {
+      width: 160px; height: 160px;
+      object-fit: contain;
+      position: relative; z-index: 1;
+      filter: drop-shadow(0 0 25px rgba(0,212,170,0.4));
+      animation: float 4s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .login-brand { font-size: 28px; font-weight: 700; margin-top: 20px; position: relative; z-index:1; }
+    .login-brand span { color: var(--accent); }
+    .login-tagline { color: var(--text-secondary); font-size: 13px; margin-top: 8px; position: relative; z-index:1; }
+    .demo-box {
+      margin-top: 30px;
+      background: rgba(0,212,170,0.07);
+      border: 1px solid var(--border-accent);
+      border-radius: 10px;
+      padding: 14px 18px;
+      text-align: left;
+      position: relative; z-index:1;
+      width: 100%;
+    }
+    .demo-box .demo-label { font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 8px; }
+    .demo-box .demo-row { font-size: 12px; color: var(--text-secondary); display: flex; justify-content: space-between; padding: 3px 0; }
+    .login-right { padding: 50px 40px; }
+    .login-title { font-size: 26px; margin-bottom: 6px; }
+    .login-sub { color: var(--text-secondary); font-size: 14px; margin-bottom: 32px; }
+    @media (max-width: 650px) {
+      .login-container { grid-template-columns: 1fr; }
+      .login-left { display: none; }
+      .login-right { padding: 36px 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-blob bg-blob-1"></div>
+  <div class="bg-blob bg-blob-2"></div>
+
+  <div class="login-page">
+    <div class="login-container">
+      <!-- Left Panel -->
+      <div class="login-left">
+        <img class="login-mascot" src="{{ url_for('static', filename='images/mascot.png') }}" alt="StudyGenie Mascot"/>
+        <div class="login-brand">Study<span>Genie</span></div>
+        <div class="login-tagline">Your AI Student Assistant</div>
+        <div class="demo-box">
+          <div class="demo-label">🔑 Demo Credentials</div>
+          <div class="demo-row"><span>Email</span><span>thejas@student.edu</span></div>
+          <div class="demo-row"><span>Password</span><span>password123</span></div>
+        </div>
+      </div>
+
+      <!-- Right Panel – Login Form -->
+      <div class="login-right">
+        <h1 class="login-title">Welcome Back 👋</h1>
+        <p class="login-sub">Login with your student credentials</p>
+
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            {% for msg in messages %}
+              <div class="flash-msg flash-error">⚠️ {{ msg }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('login') }}" id="loginForm">
+          <div class="form-group">
+            <label class="form-label">📧 Student Email</label>
+            <input id="email" name="email" type="email" class="form-input"
+                   placeholder="you@student.edu" required autocomplete="email"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">🔒 Password</label>
+            <input id="password" name="password" type="password" class="form-input"
+                   placeholder="Enter your password" required autocomplete="current-password"/>
+          </div>
+          <button id="loginBtn" type="submit" class="btn btn-primary w-full" style="margin-top:8px;justify-content:center;">
+            Login to StudyGenie
+          </button>
+        </form>
+
+        <p style="margin-top:24px;text-align:center;font-size:13px;color:var(--text-muted);">
+          <a href="{{ url_for('index') }}" style="color:var(--text-secondary);">← Back to Home</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', function() {
+      const btn = document.getElementById('loginBtn');
+      btn.textContent = 'Logging in...';
+      btn.disabled = true;
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Panel – StudyGenie</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    /* ── Admin-specific overrides ─────────────────────────── */
+    .admin-layout   { display: flex; min-height: 100vh; }
+    .admin-sidebar  {
+      width: 220px; flex-shrink: 0;
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 0 0 24px; position: fixed;
+      top: 0; bottom: 0; left: 0; z-index: 90;
+    }
+    .admin-main { margin-left: 220px; padding: 32px; min-height: 100vh; }
+
+    .admin-logo {
+      display: flex; align-items: center; gap: 10px;
+      padding: 20px 16px 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .admin-logo-icon {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--red), #ff8a65);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .admin-logo-text { font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700; }
+    .admin-logo-text span { color: var(--red); }
+    .admin-badge {
+      font-size: 10px; font-weight: 600;
+      background: rgba(255,83,112,0.15); color: var(--red);
+      border: 1px solid rgba(255,83,112,0.3);
+      padding: 2px 8px; border-radius: 20px; margin-left: 4px;
+    }
+
+    /* Tab navigation */
+    .tab-nav {
+      display: flex; gap: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 4px; margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      flex: 1; padding: 9px 14px;
+      background: transparent; border: none;
+      border-radius: 8px; cursor: pointer;
+      color: var(--text-secondary); font-size: 13px;
+      font-weight: 500; transition: var(--transition);
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: var(--bg-card2);
+      color: var(--accent); border: 1px solid var(--border-accent);
+    }
+    .tab-btn:hover:not(.active) { color: var(--text-primary); }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Admin forms */
+    .admin-form {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 28px;
+    }
+    .admin-form h3 { font-size: 15px; margin-bottom: 20px; color: var(--accent); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+    .form-grid-3 { grid-template-columns: repeat(3, 1fr); }
+
+    /* Admin tables */
+    .admin-table-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .admin-table-wrap h3 {
+      font-size: 14px; padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-secondary); font-weight: 600;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      text-align: left; padding: 10px 16px;
+      font-size: 11px; font-weight: 600;
+      color: var(--text-muted); text-transform: uppercase;
+      letter-spacing: 0.8px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-secondary);
+    }
+    tbody tr { border-bottom: 1px solid var(--border); transition: var(--transition); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,0.02); }
+    tbody td { padding: 11px 16px; font-size: 13px; color: var(--text-primary); }
+    .del-btn {
+      background: rgba(255,83,112,0.1); color: var(--red);
+      border: 1px solid rgba(255,83,112,0.25);
+      padding: 4px 10px; border-radius: 6px; cursor: pointer;
+      font-size: 12px; transition: var(--transition);
+    }
+    .del-btn:hover { background: rgba(255,83,112,0.2); }
+
+    /* Stats chips on sidebar */
+    .stat-chip {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; margin: 0 12px 4px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 8px; font-size: 12px;
+    }
+    .stat-chip .label { color: var(--text-secondary); }
+    .stat-chip .val   { font-weight: 700; color: var(--accent); }
+
+    /* Toast notification */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--bg-card2); border: 1px solid var(--border-accent);
+      border-radius: 10px; padding: 14px 20px;
+      color: var(--text-primary); font-size: 13px;
+      box-shadow: var(--shadow); z-index: 999;
+      transform: translateY(80px); opacity: 0;
+      transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.error { border-color: rgba(255,83,112,0.4); }
+
+    /* ── Admin login page ───────────────────────────────── */
+    .admin-login-page {
+      min-height: 100vh; display: flex;
+      align-items: center; justify-content: center;
+      padding: 24px; position: relative;
+    }
+    .admin-login-card {
+      max-width: 420px; width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 40px;
+      box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+      position: relative; z-index: 1;
+    }
+    .admin-login-icon {
+      width: 60px; height: 60px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(255,83,112,0.2), rgba(255,83,112,0.05));
+      border: 1px solid rgba(255,83,112,0.3);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; margin-bottom: 20px;
+    }
+    @media (max-width: 768px) {
+      .admin-sidebar { display: none; }
+      .admin-main { margin-left: 0; padding: 20px; }
+      .form-grid-3 { grid-template-columns: 1fr; }
+    }
+
+    /* Page header */
+    .page-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px; padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .page-hdr h1 { font-size: 22px; }
+    .page-hdr p  { color: var(--text-secondary); font-size: 13px; margin-top: 3px; }
+  </style>
+</head>
+<body>
+
+{% if page == 'login' %}
+<!-- ══════════════════════════════════════════════════════════
+     ADMIN LOGIN
+═══════════════════════════════════════════════════════════ -->
+<div class="bg-blob bg-blob-1"></div>
+<div class="bg-blob bg-blob-2"></div>
+
+<div class="admin-login-page">
+  <div class="admin-login-card">
+    <div class="admin-login-icon">🛡️</div>
+    <h1 style="font-size:22px;margin-bottom:6px;">Admin Login</h1>
+    <p style="color:var(--text-secondary);font-size:13px;margin-bottom:28px;">
+      StudyGenie Control Panel
+    </p>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for msg in messages %}
+          <div class="flash-msg flash-error">⚠️ {{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('admin_login') }}" id="adminLoginForm">
+      <div class="form-group">
+        <label class="form-label">Admin Email</label>
+        <input name="email" type="email" class="form-input"
+               placeholder="admin@college.edu" required autocomplete="email"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input name="password" type="password" class="form-input"
+               placeholder="Enter admin password" required/>
+      </div>
+      <button type="submit" class="btn w-full" id="loginBtn"
+              style="background:linear-gradient(135deg,var(--red),#ff6b6b);color:#fff;
+                     border:none;justify-content:center;margin-top:8px;">
+        🛡️ Login as Admin
+      </button>
+    </form>
+
+    <div style="margin-top:24px;padding:14px;background:rgba(255,83,112,0.07);
+                border:1px solid rgba(255,83,112,0.2);border-radius:10px;">
+      <div style="font-size:11px;color:var(--red);font-weight:600;margin-bottom:8px;">
+        🔑 Demo Admin Credentials
+      </div>
+      <div style="font-size:12px;color:var(--text-secondary);">
+        Email: <strong>admin@college.edu</strong><br/>
+        Password: <strong>admin123</strong>
+      </div>
+    </div>
+
+    <p style="margin-top:20px;text-align:center;font-size:13px;">
+      <a href="{{ url_for('index') }}" style="color:var(--text-secondary);">← Back to Student Portal</a>
+    </p>
+  </div>
+</div>
+
+<script>
+  document.getElementById('adminLoginForm').addEventListener('submit', function() {
+    const btn = document.getElementById('loginBtn');
+    btn.textContent = 'Logging in…'; btn.disabled = true;
+  });
+</script>
+
+{% else %}
+<!-- ══════════════════════════════════════════════════════════
+     ADMIN DASHBOARD
+═══════════════════════════════════════════════════════════ -->
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<div class="admin-layout">
+
+  <!-- Sidebar -->
+  <aside class="admin-sidebar">
+    <div class="admin-logo">
+      <div class="admin-logo-icon">🛡️</div>
+      <div>
+        <div class="admin-logo-text">Study<span>Genie</span></div>
+        <div style="font-size:10px;color:var(--text-muted);">Admin Panel</div>
+      </div>
+    </div>
+
+    <a href="#" onclick="switchTab('exams')"     class="nav-item active" id="sideExams">
+      <span class="icon">📅</span> Exams
+    </a>
+    <a href="#" onclick="switchTab('assignments')" class="nav-item" id="sideAssignments">
+      <span class="icon">📝</span> Assignments
+    </a>
+    <a href="#" onclick="switchTab('announcements')" class="nav-item" id="sideAnnouncements">
+      <span class="icon">📢</span> Announcements
+    </a>
+    <a href="#" onclick="switchTab('timetable')"  class="nav-item" id="sideTimetable">
+      <span class="icon">🗓️</span> Timetable
+    </a>
+    <a href="#" onclick="switchTab('students')"   class="nav-item" id="sideStudents">
+      <span class="icon">👥</span> Students
+    </a>
+
+    <div style="margin-top:20px;padding:0 12px 0;">
+      <div style="font-size:10px;color:var(--text-muted);padding:0 4px 8px;font-weight:600;text-transform:uppercase;letter-spacing:1px;">
+        Quick Stats
+      </div>
+      <div class="stat-chip"><span class="label">📅 Exams</span>   <span class="val">{{ exams|length }}</span></div>
+      <div class="stat-chip"><span class="label">📝 Assignments</span> <span class="val">{{ assignments|length }}</span></div>
+      <div class="stat-chip"><span class="label">📢 Notices</span> <span class="val">{{ announcements|length }}</span></div>
+      <div class="stat-chip"><span class="label">👥 Students</span><span class="val">{{ students|length }}</span></div>
+    </div>
+
+    <div style="margin-top:auto;padding:12px;">
+      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:12px;">
+        <div style="font-size:12px;font-weight:600;margin-bottom:4px;">{{ admin.admin_name }}</div>
+        <div style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;">{{ admin.admin_role }}</div>
+        <div style="display:flex;gap:8px;">
+          <a href="{{ url_for('index') }}" class="btn btn-ghost" style="font-size:11px;padding:5px 10px;flex:1;justify-content:center;">
+            🏠 Portal
+          </a>
+          <a href="{{ url_for('admin_logout') }}" class="del-btn" style="padding:5px 10px;">
+            ↩
+          </a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <main class="admin-main">
+    <div class="page-hdr">
+      <div>
+        <h1>Admin Dashboard <span class="admin-badge">ADMIN</span></h1>
+        <p>Manage exams, assignments, timetable, and announcements</p>
+      </div>
+    </div>
+
+    <!-- ── Tabs ─────────────────────────────────────────── -->
+    <div class="tab-nav">
+      <button class="tab-btn active" id="tab-exams"         onclick="switchTab('exams')">📅 Exams</button>
+      <button class="tab-btn"        id="tab-assignments"   onclick="switchTab('assignments')">📝 Assignments</button>
+      <button class="tab-btn"        id="tab-announcements" onclick="switchTab('announcements')">📢 Announcements</button>
+      <button class="tab-btn"        id="tab-timetable"     onclick="switchTab('timetable')">🗓️ Timetable</button>
+      <button class="tab-btn"        id="tab-students"      onclick="switchTab('students')">👥 Students</button>
+    </div>
+
+
+    <!-- ══ EXAMS TAB ══════════════════════════════════════ -->
+    <div class="tab-content active" id="content-exams">
+      <div class="admin-form">
+        <h3>➕ Add New Exam</h3>
+        <div class="form-grid">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Course</label>
+            <select id="exam-course" class="form-input">
+              {% for c in courses %}
+                <option value="{{ c.course_id }}">{{ c.course_code }} – {{ c.course_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Exam Type</label>
+            <select id="exam-type" class="form-input">
+              <option>Mid-Term</option><option>End-Term</option>
+              <option>Quiz</option><option>Lab</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Date</label>
+            <input id="exam-date" type="date" class="form-input"/>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Time (e.g. 09:00 AM)</label>
+            <input id="exam-time" type="text" class="form-input" placeholder="09:00 AM"/>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Duration (min)</label>
+            <input id="exam-dur" type="number" class="form-input" placeholder="120" min="30"/>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Venue</label>
+            <input id="exam-venue" type="text" class="form-input" placeholder="Hall A - Room 101"/>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addExam()" style="margin-top:18px;">
+          ➕ Add Exam
+        </button>
+      </div>
+
+      <div class="admin-table-wrap">
+        <h3>📅 All Exams ({{ exams|length }})</h3>
+        <div style="overflow-x:auto;">
+          <table id="examTable">
+            <thead>
+              <tr>
+                <th>#</th><th>Course</th><th>Type</th><th>Date</th>
+                <th>Time</th><th>Duration</th><th>Venue</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for e in exams %}
+              <tr id="exam-row-{{ e.exam_id }}">
+                <td>{{ loop.index }}</td>
+                <td>{{ e.course_name }}</td>
+                <td><span class="badge badge-teal">{{ e.exam_type }}</span></td>
+                <td>{{ e.exam_date }}</td>
+                <td>{{ e.exam_time }}</td>
+                <td>{{ e.duration_min }} min</td>
+                <td>{{ e.venue }}</td>
+                <td><button class="del-btn" onclick="deleteExam({{ e.exam_id }})">🗑 Delete</button></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /exams tab -->
+
+
+    <!-- ══ ASSIGNMENTS TAB ════════════════════════════════ -->
+    <div class="tab-content" id="content-assignments">
+      <div class="admin-form">
+        <h3>➕ Add New Assignment</h3>
+        <div class="form-grid">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Course</label>
+            <select id="asn-course" class="form-input">
+              {% for c in courses %}
+                <option value="{{ c.course_id }}">{{ c.course_code }} – {{ c.course_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Title</label>
+            <input id="asn-title" type="text" class="form-input" placeholder="ER Diagram Design"/>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Deadline (YYYY-MM-DD HH:MM)</label>
+            <input id="asn-deadline" type="datetime-local" class="form-input"/>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Max Marks</label>
+            <input id="asn-marks" type="number" class="form-input" placeholder="100" min="1"/>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Submission Mode</label>
+            <select id="asn-mode" class="form-input">
+              <option>Online</option><option>Offline</option><option>Both</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Description (optional)</label>
+            <input id="asn-desc" type="text" class="form-input" placeholder="Brief description…"/>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addAssignment()" style="margin-top:18px;">
+          ➕ Add Assignment
+        </button>
+      </div>
+
+      <div class="admin-table-wrap">
+        <h3>📝 All Assignments ({{ assignments|length }})</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Course</th><th>Title</th><th>Deadline</th><th>Marks</th><th>Action</th></tr>
+            </thead>
+            <tbody id="asnTableBody">
+              {% for a in assignments %}
+              <tr id="asn-row-{{ a.assignment_id }}">
+                <td>{{ loop.index }}</td>
+                <td>{{ a.course_name }}</td>
+                <td>{{ a.title }}</td>
+                <td>{{ a.deadline }}</td>
+                <td>{{ a.max_marks }}</td>
+                <td><button class="del-btn" onclick="deleteAssignment({{ a.assignment_id }})">🗑 Delete</button></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /assignments tab -->
+
+
+    <!-- ══ ANNOUNCEMENTS TAB ══════════════════════════════ -->
+    <div class="tab-content" id="content-announcements">
+      <div class="admin-form">
+        <h3>➕ Post New Announcement</h3>
+        <div class="form-group">
+          <label class="form-label">Title</label>
+          <input id="ann-title" type="text" class="form-input" placeholder="Announcement title…"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Body</label>
+          <textarea id="ann-body" class="form-input" rows="3"
+                    placeholder="Announcement details…"
+                    style="resize:vertical;height:auto;"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Course (optional — leave blank for global)</label>
+          <select id="ann-course" class="form-input">
+            <option value="">— All Students (Global) —</option>
+            {% for c in courses %}
+              <option value="{{ c.course_id }}">{{ c.course_code }} – {{ c.course_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="addAnnouncement()">📢 Post Announcement</button>
+      </div>
+
+      <div class="admin-table-wrap">
+        <h3>📢 All Announcements ({{ announcements|length }})</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Title</th><th>Body</th><th>Posted At</th><th>Action</th></tr>
+            </thead>
+            <tbody id="annTableBody">
+              {% for a in announcements %}
+              <tr id="ann-row-{{ a.announcement_id }}">
+                <td>{{ loop.index }}</td>
+                <td style="font-weight:600;">{{ a.title }}</td>
+                <td style="max-width:300px;color:var(--text-secondary);font-size:12px;">{{ a.body[:80] }}{% if a.body|length > 80 %}…{% endif %}</td>
+                <td style="font-size:12px;color:var(--text-muted);">{{ a.posted_at[:16] }}</td>
+                <td><button class="del-btn" onclick="deleteAnnouncement({{ a.announcement_id }})">🗑 Delete</button></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /announcements tab -->
+
+
+    <!-- ══ TIMETABLE TAB ══════════════════════════════════ -->
+    <div class="tab-content" id="content-timetable">
+      <div class="admin-form">
+        <h3>➕ Add Timetable Entry</h3>
+        <div class="form-grid">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Course</label>
+            <select id="tt-course" class="form-input">
+              {% for c in courses %}
+                <option value="{{ c.course_id }}">{{ c.course_code }} – {{ c.course_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Day</label>
+            <select id="tt-day" class="form-input">
+              <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+              <option>Thursday</option><option>Friday</option><option>Saturday</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Start Time (HH:MM)</label>
+            <input id="tt-start" type="time" class="form-input"/>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">End Time (HH:MM)</label>
+            <input id="tt-end" type="time" class="form-input"/>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Room</label>
+            <input id="tt-room" type="text" class="form-input" placeholder="Room 201"/>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Semester</label>
+            <input id="tt-sem" type="number" class="form-input" placeholder="3" min="1" max="8"/>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addTimetable()" style="margin-top:18px;">
+          ➕ Add Entry
+        </button>
+      </div>
+
+      <div class="admin-table-wrap">
+        <h3>🗓️ Full Timetable ({{ timetable|length }} entries)</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Course</th><th>Day</th><th>Start</th><th>End</th><th>Room</th><th>Action</th></tr>
+            </thead>
+            <tbody id="ttTableBody">
+              {% for t in timetable %}
+              <tr id="tt-row-{{ t.timetable_id }}">
+                <td>{{ loop.index }}</td>
+                <td>{{ t.course_name }}</td>
+                <td><span class="badge badge-purple">{{ t.day_of_week }}</span></td>
+                <td>{{ t.start_time }}</td>
+                <td>{{ t.end_time }}</td>
+                <td>{{ t.room }}</td>
+                <td><button class="del-btn" onclick="deleteTimetable({{ t.timetable_id }})">🗑 Delete</button></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /timetable tab -->
+
+
+    <!-- ══ STUDENTS TAB ═══════════════════════════════════ -->
+    <div class="tab-content" id="content-students">
+      <div class="admin-table-wrap" style="margin-bottom:24px;">
+        <h3>👥 Enrolled Students ({{ students|length }})</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Name</th><th>Email</th><th>Roll Number</th></tr>
+            </thead>
+            <tbody>
+              {% for s in students %}
+              <tr>
+                <td>{{ loop.index }}</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <div class="avatar" style="width:30px;height:30px;font-size:12px;">{{ s.name[0] }}</div>
+                    {{ s.name }}
+                  </div>
+                </td>
+                <td style="color:var(--text-secondary);">{{ s.email }}</td>
+                <td><span class="badge badge-teal">{{ s.roll_number }}</span></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="admin-table-wrap">
+        <h3>💬 Chat Activity</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Student</th><th>Total Messages</th><th>Activity</th></tr>
+            </thead>
+            <tbody>
+              {% for s in chat_stats %}
+              <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ s.name }}</td>
+                <td><strong>{{ s.total_chats }}</strong></td>
+                <td>
+                  <div style="background:var(--bg-secondary);border-radius:4px;height:6px;width:120px;">
+                    <div style="background:var(--accent);height:6px;border-radius:4px;
+                                width:{{ [s.total_chats * 5, 100]|min }}%;"></div>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /students tab -->
+
+  </main>
+</div><!-- /admin-layout -->
+
+<script>
+/* ── Tab switching ─────────────────────────────────────── */
+const TABS = ['exams','assignments','announcements','timetable','students'];
+function switchTab(name) {
+  TABS.forEach(t => {
+    document.getElementById('content-' + t)?.classList.remove('active');
+    document.getElementById('tab-' + t)?.classList.remove('active');
+    document.getElementById('side' + t.charAt(0).toUpperCase() + t.slice(1))?.classList.remove('active');
+  });
+  document.getElementById('content-' + name)?.classList.add('active');
+  document.getElementById('tab-' + name)?.classList.add('active');
+  document.getElementById('side' + name.charAt(0).toUpperCase() + name.slice(1))?.classList.add('active');
+}
+
+/* ── Toast ─────────────────────────────────────────────── */
+function toast(msg, error = false) {
+  const el = document.getElementById('toast');
+  el.textContent = (error ? '⚠️ ' : '✅ ') + msg;
+  el.className = 'toast show' + (error ? ' error' : '');
+  setTimeout(() => { el.classList.remove('show'); }, 3200);
+}
+
+/* ── Generic POST ──────────────────────────────────────── */
+async function post(url, body) {
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+
+async function del(url) {
+  const r = await fetch(url, { method: 'DELETE' });
+  return r.json();
+}
+
+/* ── Exams ─────────────────────────────────────────────── */
+async function addExam() {
+  const data = {
+    course_id:   document.getElementById('exam-course').value,
+    exam_type:   document.getElementById('exam-type').value,
+    exam_date:   document.getElementById('exam-date').value,
+    exam_time:   document.getElementById('exam-time').value,
+    duration_min:document.getElementById('exam-dur').value,
+    venue:       document.getElementById('exam-venue').value,
+  };
+  if (!data.exam_date || !data.exam_time || !data.venue) { toast('Please fill all fields', true); return; }
+  const r = await post('/api/admin/add-exam', data);
+  if (r.success) { toast('Exam added! Refresh to see it.'); } else { toast(r.error, true); }
+}
+
+async function deleteExam(id) {
+  if (!confirm('Delete this exam?')) return;
+  const r = await del('/api/admin/delete-exam/' + id);
+  if (r.success) {
+    document.getElementById('exam-row-' + id)?.remove();
+    toast('Exam deleted.');
+  }
+}
+
+/* ── Assignments ───────────────────────────────────────── */
+async function addAssignment() {
+  const dl = document.getElementById('asn-deadline').value.replace('T', ' ') + ':00';
+  const data = {
+    course_id:       document.getElementById('asn-course').value,
+    title:           document.getElementById('asn-title').value,
+    description:     document.getElementById('asn-desc').value,
+    deadline:        dl,
+    max_marks:       document.getElementById('asn-marks').value,
+    submission_mode: document.getElementById('asn-mode').value,
+  };
+  if (!data.title || !data.deadline) { toast('Title and deadline are required', true); return; }
+  const r = await post('/api/admin/add-assignment', data);
+  if (r.success) { toast('Assignment added! Refresh to see it.'); } else { toast(r.error, true); }
+}
+
+async function deleteAssignment(id) {
+  if (!confirm('Delete this assignment?')) return;
+  const r = await del('/api/admin/delete-assignment/' + id);
+  if (r.success) { document.getElementById('asn-row-' + id)?.remove(); toast('Assignment deleted.'); }
+}
+
+/* ── Announcements ─────────────────────────────────────── */
+async function addAnnouncement() {
+  const data = {
+    title:     document.getElementById('ann-title').value,
+    body:      document.getElementById('ann-body').value,
+    course_id: document.getElementById('ann-course').value || null,
+  };
+  if (!data.title || !data.body) { toast('Title and body are required', true); return; }
+  const r = await post('/api/admin/add-announcement', data);
+  if (r.success) { toast('Announcement posted! Refresh to see it.'); } else { toast(r.error, true); }
+}
+
+async function deleteAnnouncement(id) {
+  if (!confirm('Delete this announcement?')) return;
+  const r = await del('/api/admin/delete-announcement/' + id);
+  if (r.success) { document.getElementById('ann-row-' + id)?.remove(); toast('Announcement deleted.'); }
+}
+
+/* ── Timetable ─────────────────────────────────────────── */
+async function addTimetable() {
+  const data = {
+    course_id:   document.getElementById('tt-course').value,
+    day_of_week: document.getElementById('tt-day').value,
+    start_time:  document.getElementById('tt-start').value,
+    end_time:    document.getElementById('tt-end').value,
+    room:        document.getElementById('tt-room').value,
+    semester:    document.getElementById('tt-sem').value,
+  };
+  if (!data.start_time || !data.end_time || !data.room) { toast('Please fill all fields', true); return; }
+  const r = await post('/api/admin/add-timetable', data);
+  if (r.success) { toast('Timetable entry added! Refresh to see it.'); } else { toast(r.error, true); }
+}
+
+async function deleteTimetable(id) {
+  if (!confirm('Delete this timetable entry?')) return;
+  const r = await del('/api/admin/delete-timetable/' + id);
+  if (r.success) { document.getElementById('tt-row-' + id)?.remove(); toast('Entry deleted.'); }
+}
+</script>
+
+{% endif %}
+</body>
+</html>

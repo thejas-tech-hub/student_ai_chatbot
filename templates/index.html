@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StudyGenie – Your AI Student Assistant</title>
+  <meta name="description" content="StudyGenie is your AI-powered student support chatbot. Get instant answers about exam dates, assignments, timetable, faculty and more."/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    /* Landing page specific */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      padding: 80px 24px 40px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: center;
+      max-width: 1100px;
+      width: 100%;
+      position: relative;
+      z-index: 1;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent-dim);
+      border: 1px solid var(--border-accent);
+      border-radius: 30px;
+      padding: 6px 16px;
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 24px;
+    }
+    .hero-title {
+      font-size: clamp(36px, 5vw, 56px);
+      line-height: 1.15;
+      margin-bottom: 20px;
+    }
+    .hero-title .highlight {
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-subtitle {
+      font-size: 17px;
+      color: var(--text-secondary);
+      margin-bottom: 36px;
+      line-height: 1.7;
+    }
+    .hero-btns { display: flex; gap: 16px; flex-wrap: wrap; }
+    .hero-visual {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mascot-wrapper {
+      position: relative;
+      width: 320px;
+      height: 320px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mascot-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid var(--border-accent);
+      animation: spin-slow 20s linear infinite;
+    }
+    .ring-1 { width: 100%; height: 100%; }
+    .ring-2 { width: 76%; height: 76%; animation-direction: reverse; animation-duration: 15s; }
+    @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .mascot-glow {
+      position: absolute;
+      width: 220px; height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,212,170,0.2) 0%, transparent 70%);
+      animation: breathe 3s ease-in-out infinite;
+    }
+    @keyframes breathe {
+      0%,100% { transform: scale(1); opacity: 0.5; }
+      50% { transform: scale(1.1); opacity: 1; }
+    }
+    .mascot-img {
+      width: 200px; height: 200px;
+      object-fit: contain;
+      position: relative; z-index: 2;
+      filter: drop-shadow(0 0 30px rgba(0,212,170,0.4));
+      animation: float 4s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-14px); }
+    }
+    /* orbit dots */
+    .orbit-dot {
+      position: absolute;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+    .feature-pills { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 28px; }
+    .pill {
+      padding: 8px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: flex; align-items: center; gap: 6px;
+    }
+    /* Features section */
+    .features { padding: 80px 24px; max-width: 1100px; margin: 0 auto; }
+    .section-label {
+      text-align: center;
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-top: 40px;
+    }
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 20px;
+      text-align: center;
+      transition: var(--transition);
+    }
+    .feature-card:hover {
+      border-color: var(--border-accent);
+      transform: translateY(-5px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+    }
+    .feature-icon { font-size: 36px; margin-bottom: 16px; }
+    .feature-title { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+    .feature-desc { font-size: 13px; color: var(--text-secondary); }
+    /* CTA */
+    .cta-section {
+      text-align: center;
+      padding: 80px 24px;
+      position: relative;
+    }
+    .cta-card {
+      max-width: 540px;
+      margin: 0 auto;
+      background: linear-gradient(135deg, rgba(0,212,170,0.08), rgba(0,184,212,0.08));
+      border: 1px solid var(--border-accent);
+      border-radius: var(--radius-lg);
+      padding: 50px 40px;
+    }
+    /* footer */
+    footer {
+      text-align: center;
+      padding: 24px;
+      color: var(--text-muted);
+      font-size: 13px;
+      border-top: 1px solid var(--border);
+    }
+    @media (max-width: 768px) {
+      .hero-grid { grid-template-columns: 1fr; text-align: center; gap: 40px; }
+      .hero-btns { justify-content: center; }
+      .hero-visual { order: -1; }
+      .mascot-wrapper { width: 220px; height: 220px; }
+      .mascot-img { width: 150px; height: 150px; }
+      .feature-pills { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-blob bg-blob-1"></div>
+  <div class="bg-blob bg-blob-2"></div>
+  <div class="bg-blob bg-blob-3"></div>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-logo">
+      <span style="font-size:24px">🤖</span>
+      Study<span>Genie</span>
+    </div>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#about">About</a>
+      <a href="{{ url_for('login') }}" class="btn btn-primary" style="padding:9px 22px;font-size:14px">Login</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-grid">
+      <div class="hero-left">
+        <div class="hero-badge">✨ AI-Powered Student Support</div>
+        <h1 class="hero-title">
+          Your Smart<br/>
+          <span class="highlight">AI Study</span><br/>
+          Assistant
+        </h1>
+        <p class="hero-subtitle">
+          Get instant answers about exam dates, assignment deadlines, faculty contacts, timetables, and more — powered by intelligent local AI.
+        </p>
+        <div class="hero-btns">
+          <a href="{{ url_for('login') }}" class="btn btn-primary">
+            🚀 Get Started
+          </a>
+          <a href="#features" class="btn btn-outline">Explore Features</a>
+        </div>
+        <div class="feature-pills">
+          <span class="pill">📅 Exam Dates</span>
+          <span class="pill">📝 Assignments</span>
+          <span class="pill">👨‍🏫 Faculty</span>
+          <span class="pill">🗓️ Timetable</span>
+          <span class="pill">📢 Notices</span>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="mascot-wrapper">
+          <div class="mascot-ring ring-1"></div>
+          <div class="mascot-ring ring-2"></div>
+          <div class="mascot-glow"></div>
+          <img class="mascot-img" src="{{ url_for('static', filename='images/mascot.png') }}" alt="StudyGenie AI Mascot"/>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="features" id="features">
+    <div class="section-label">What I Can Do</div>
+    <h2 style="text-align:center;font-size:32px;">Everything You Need in One Place</h2>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">📅</div>
+        <div class="feature-title">Exam Schedules</div>
+        <div class="feature-desc">Know your exam dates, times, venues instantly — just ask!</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📝</div>
+        <div class="feature-title">Assignment Deadlines</div>
+        <div class="feature-desc">Never miss a deadline. Track all upcoming submissions.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">👨‍🏫</div>
+        <div class="feature-title">Faculty Info</div>
+        <div class="feature-desc">Get teacher contacts, emails and course details in seconds.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🗓️</div>
+        <div class="feature-title">Class Timetable</div>
+        <div class="feature-desc">View your weekly schedule by day or course instantly.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📢</div>
+        <div class="feature-title">Announcements</div>
+        <div class="feature-desc">Stay updated with the latest college news and notices.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">💬</div>
+        <div class="feature-title">Chat History</div>
+        <div class="feature-desc">All your conversations saved locally — revisit anytime.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section" id="about">
+    <div class="cta-card">
+      <div style="font-size:52px;margin-bottom:16px;">🤖</div>
+      <h2 style="font-size:28px;margin-bottom:12px;">Ready to Get Smarter?</h2>
+      <p style="color:var(--text-secondary);margin-bottom:28px;font-size:15px;">
+        Login with your student credentials and start chatting with StudyGenie.
+      </p>
+      <a href="{{ url_for('login') }}" class="btn btn-primary" style="font-size:16px;padding:14px 36px;">
+        🚀 Start Chatting
+      </a>
+      <p style="margin-top:20px;font-size:12px;color:var(--text-muted);">
+        Demo login: thejas@student.edu / password123
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    <p>© 2026 StudyGenie — AI Chatbot for Student Support | DBMS Mini Project</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard – StudyGenie</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    .page-header {
+      margin-bottom: 28px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .page-header h1 { font-size: 24px; }
+    .page-header p { color: var(--text-secondary); font-size: 14px; margin-top: 4px; }
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 24px;
+    }
+    .announcement-item {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .announcement-item:last-child { border-bottom: none; }
+    .announcement-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .announcement-body { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+    .course-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .course-row:last-child { border-bottom: none; }
+    .course-code-badge {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 52px;
+      text-align: center;
+    }
+    .today-class {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .today-class:last-child { border-bottom: none; }
+    .time-chip {
+      background: var(--bg-card2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 500;
+      min-width: 100px;
+      text-align: center;
+    }
+    .welcome-chat-cta {
+      background: linear-gradient(135deg, rgba(0,212,170,0.08), rgba(0,184,212,0.05));
+      border: 1px solid var(--border-accent);
+      border-radius: var(--radius);
+      padding: 28px;
+      text-align: center;
+      margin-top: 24px;
+    }
+    @media (max-width: 900px) {
+      .content-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo">
+        <div class="logo-icon">🤖</div>
+        <div class="logo-text">Study<span>Genie</span></div>
+      </div>
+    </div>
+    <nav>
+      <a href="{{ url_for('dashboard') }}" class="nav-item active">
+        <span class="icon">🏠</span> Dashboard
+      </a>
+      <a href="{{ url_for('chat') }}" class="nav-item">
+        <span class="icon">💬</span> Chat Assistant
+      </a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="student-info-sidebar">
+        <div class="avatar">{{ student.student_name[0] }}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+            {{ student.student_name }}</div>
+          <div style="font-size:11px;color:var(--text-secondary);">{{ student.roll_number }}</div>
+        </div>
+        <a href="{{ url_for('logout') }}" style="font-size:18px;color:var(--text-muted);" title="Logout">↩</a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Page Header -->
+    <div class="page-header">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1>Welcome Back, {{ student.student_name.split()[0] }} 👋</h1>
+          <p>{{ student.branch }} • Semester {{ student.semester }} • {{ student.roll_number }}</p>
+        </div>
+        <a href="{{ url_for('chat') }}" class="btn btn-primary">
+          💬 Ask StudyGenie
+        </a>
+      </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon teal">📅</div>
+        <div>
+          <div class="stat-value" id="examCount">{{ exams|length }}</div>
+          <div class="stat-label">Upcoming Exams</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon red">📝</div>
+        <div>
+          <div class="stat-value">{{ assignments|length }}</div>
+          <div class="stat-label">Pending Assignments</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple">📚</div>
+        <div>
+          <div class="stat-value">{{ courses|length }}</div>
+          <div class="stat-label">Enrolled Courses</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon yellow">🗓️</div>
+        <div>
+          <div class="stat-value">{{ today_classes|length }}</div>
+          <div class="stat-label">Classes Today ({{ today }})</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Content Grid -->
+    <div class="content-grid">
+      <!-- Left Column -->
+      <div style="display:flex;flex-direction:column;gap:24px;">
+
+        <!-- Today's Classes -->
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">🗓️ Today's Classes — {{ today }}</div>
+          </div>
+          {% if today_classes %}
+            {% for cls in today_classes %}
+              <div class="today-class">
+                <div class="time-chip">{{ cls.start_time }} – {{ cls.end_time }}</div>
+                <div>
+                  <div style="font-size:14px;font-weight:600;">{{ cls.course_name }}</div>
+                  <div class="text-xs text-muted">📍 {{ cls.room }}</div>
+                </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p class="text-secondary text-sm" style="padding:12px 0;">No classes scheduled for today.</p>
+          {% endif %}
+        </div>
+
+        <!-- Upcoming Exams -->
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">📅 Upcoming Exams</div>
+          </div>
+          {% if exams %}
+            {% for exam in exams %}
+              <div class="list-item">
+                <div class="list-dot teal"></div>
+                <div style="flex:1;">
+                  <div style="font-size:14px;font-weight:600;">{{ exam.course_name }}</div>
+                  <div class="list-meta">{{ exam.exam_type }} • {{ exam.exam_date }} at {{ exam.exam_time }}</div>
+                  <div class="list-meta">📍 {{ exam.venue }}</div>
+                </div>
+                <span class="badge badge-teal">{{ exam.exam_type }}</span>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p class="text-secondary text-sm" style="padding:12px 0;">No upcoming exams.</p>
+          {% endif %}
+        </div>
+
+        <!-- Pending Assignments -->
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">📝 Pending Assignments</div>
+          </div>
+          {% if assignments %}
+            {% for asgn in assignments %}
+              <div class="list-item">
+                <div class="list-dot red"></div>
+                <div style="flex:1;">
+                  <div style="font-size:14px;font-weight:600;">{{ asgn.title }}</div>
+                  <div class="list-meta">{{ asgn.course_name }}</div>
+                  <div class="list-meta">⏰ Due: {{ asgn.deadline }}</div>
+                </div>
+                <span class="badge badge-red">Due Soon</span>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p class="text-secondary text-sm" style="padding:12px 0;">No pending assignments.</p>
+          {% endif %}
+        </div>
+
+      </div>
+
+      <!-- Right Column -->
+      <div style="display:flex;flex-direction:column;gap:24px;">
+
+        <!-- Announcements -->
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">📢 Announcements</div>
+          </div>
+          {% if announcements %}
+            {% for ann in announcements %}
+              <div class="announcement-item">
+                <div class="announcement-title">{{ ann.title }}</div>
+                <div class="announcement-body">{{ ann.body }}</div>
+                <div class="text-xs text-muted mt-1">{{ ann.posted_at[:10] }}</div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p class="text-secondary text-sm" style="padding:12px 0;">No announcements.</p>
+          {% endif %}
+        </div>
+
+        <!-- My Courses -->
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">📚 My Courses</div>
+          </div>
+          {% for course in courses %}
+            <div class="course-row">
+              <div class="course-code-badge">{{ course.course_code }}</div>
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                  {{ course.course_name }}</div>
+                <div class="text-xs text-muted">👨‍🏫 {{ course.faculty_name }} • {{ course.credits }} cr</div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <!-- Chat CTA -->
+        <div class="welcome-chat-cta">
+          <img src="{{ url_for('static', filename='images/mascot.png') }}"
+               alt="StudyGenie" style="width:80px;height:80px;object-fit:contain;margin-bottom:12px;filter:drop-shadow(0 0 15px rgba(0,212,170,0.4));"/>
+          <div style="font-weight:700;font-size:16px;margin-bottom:8px;">Got a question?</div>
+          <p class="text-secondary text-sm" style="margin-bottom:16px;">
+            Ask me anything about exams, assignments, faculty, or your timetable!
+          </p>
+          <a href="{{ url_for('chat') }}" class="btn btn-primary" style="width:100%;justify-content:center;">
+            💬 Open Chatbot
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</body>
+</html>
