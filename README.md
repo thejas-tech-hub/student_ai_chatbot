@@ -1,10 +1,29 @@
-# StudyGenie: AI Chatbot for Student Support
+# StudyGenie – AI Chatbot for Student Support
+
+![Python](https://img.shields.io/badge/Python-3.10-blue)
+![Flask](https://img.shields.io/badge/Flask-Web%20Framework-black)
+![Database](https://img.shields.io/badge/Database-SQLite-green)
+![License](https://img.shields.io/badge/License-MIT-yellow)
 
 StudyGenie is a Flask and SQLite based student support chatbot built for a DBMS mini project. It runs offline and answers student queries about exams, assignments, courses, faculty, timetable, and announcements using rule-based NLP plus relational database queries.
 
 ## Project Overview
 
 The application provides a student portal, chatbot interface, and admin dashboard on top of a normalized academic database. Students can log in, view academic updates, and interact with the chatbot. Admin users can manage exam schedules, assignments, announcements, and timetable data.
+
+## Demo
+
+### Login Page
+![Login](screenshots/login.png)
+
+### Dashboard
+![Dashboard](screenshots/dashboard.png)
+
+### Chatbot Interface
+![Chatbot](screenshots/chatbot.png)
+
+### Admin Panel
+![Admin](screenshots/admin.png)
 
 ## Features
 
